@@ -4068,12 +4068,17 @@ paths:
   /v1/transfers:
     post:
       x-rate-limit: 20
+      x-error-contract:
+        invalid_auth_code: 400
+        two_factor_required: 400
       security:
         - Auth:
             - transfers:write
             - api:write
       summary: Create transfer
-      description: Create a transfer object
+      description: |
+        Create a transfer object. When the quote asks for a two-step authenticator code, a wrong or missing code
+        answers `invalid_auth_code`, and a code from a customer whose two-factor is off answers `two_factor_required`.
       operationId: createTransfer
       tags:
         - Transfers
@@ -4250,7 +4255,6 @@ paths:
       x-error-contract:
         invalid_approver: 403
         invalid_auth_code: 400
-        no_authenticator: 400
         resource_state_conflict: 409
         two_factor_required: 400
       security:
