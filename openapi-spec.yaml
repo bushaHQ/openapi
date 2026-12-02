@@ -7422,7 +7422,9 @@ components:
           example: address
           description: |
             The payout type. `sweep` is not available to API keys and is
-            rejected on API-key requests.
+            rejected on API-key requests. `payout_batch` needs an authenticated
+            quote: a batch belongs to a profile, so on
+            `/v1/quotes/unauthenticated` it returns 404.
           enum:
             - address
             - bank_transfer
