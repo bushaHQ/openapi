@@ -2404,8 +2404,8 @@ paths:
         - PaymentLinks
       security:
         - Auth:
-            - api:get
-            - transfers:get
+            - api:read
+            - transfers:read
       summary: List payment links
       description: List payment links
       operationId: listPaymentLink
@@ -2446,8 +2446,8 @@ paths:
         - PaymentLinks
       security:
         - AuthOptional:
-            - api:get
-            - transfers:get
+            - api:read
+            - transfers:read
       summary: Retrieve a payment link
       description: Retrieve a payment link
       operationId: getPaymentLink
