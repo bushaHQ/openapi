@@ -9568,7 +9568,7 @@ components:
                 - $ref: '#/components/schemas/TxnMetaCryptoWalletSource'
         destination:
           type: object
-          description: Destination details (for withdraws, sends)
+          description: Destination details (for withdraws, sends, and sells paid out to a bank or mobile-money account)
           allOf:
             - type: object
               properties:
