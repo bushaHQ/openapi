@@ -9733,6 +9733,8 @@ components:
             What stopped it. A payout held for a selfie ends with `liveness_failed`, `liveness_expired`,
             `quote_expired` (its price ran out while it waited) or `payout_not_approved` (support declined it);
             a business transfer held for its owner ends with `transfer_not_approved` or `quote_expired`.
+            A payout whose quote expired or changed before it could be sent ends with `quote_expired` at stage
+            `withdraw`.
           example: liveness_expired
         stage:
           type: string
