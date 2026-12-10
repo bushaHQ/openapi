@@ -2801,11 +2801,23 @@ paths:
             - transfers:write
             - api:write
       summary: Finalize a payment request
-      description: Finalize a payment request
+      description: Finalize a payment request. When the request's two_step.methods includes passkey, send X-Passkey-Challenge and X-Passkey-Assertion instead of code; the answer is bound to this payment request id and is spent once.
+      x-error-contract:
+        invalid_auth_code: 400
+        two_factor_required: 400
+        passkey_verification_failed: 400
+        passkey_challenge_expired: 400
+        passkey_confirm_from: 400
+        too_many_attempts: 429
+        passkey_blocked: 400
+        passkey_confirmation_unsupported: 400
+        session_expired: 401
       operationId: finalizePaymentRequest
       parameters:
         - $ref: '#/components/parameters/PathParamNanoID'
         - $ref: '#/components/parameters/ProfileHeader'
+        - $ref: '#/components/parameters/PasskeyChallengeHeader'
+        - $ref: '#/components/parameters/PasskeyAssertionHeader'
       requestBody:
         content:
           application/json:
@@ -4071,6 +4083,13 @@ paths:
       x-error-contract:
         invalid_auth_code: 400
         two_factor_required: 400
+        passkey_verification_failed: 400
+        passkey_challenge_expired: 400
+        passkey_confirm_from: 400
+        too_many_attempts: 429
+        passkey_blocked: 400
+        passkey_confirmation_unsupported: 400
+        session_expired: 401
       security:
         - Auth:
             - transfers:write
@@ -4079,11 +4098,15 @@ paths:
       description: |
         Create a transfer object. When the quote asks for a two-step authenticator code, a wrong or missing code
         answers `invalid_auth_code`, and a code from a customer whose two-factor is off answers `two_factor_required`.
+        When the quote's `two_step.methods` includes `passkey`, send `X-Passkey-Challenge` and `X-Passkey-Assertion`
+        instead of `code`; the answer is spent once on this quote.
       operationId: createTransfer
       tags:
         - Transfers
       parameters:
         - $ref: '#/components/parameters/ProfileHeader'
+        - $ref: '#/components/parameters/PasskeyChallengeHeader'
+        - $ref: '#/components/parameters/PasskeyAssertionHeader'
       requestBody:
         description: Transfer Request Body
         required: true
@@ -7550,6 +7573,23 @@ components:
           type: boolean
           example: false
           description: If the code can be resent
+        methods:
+          type: array
+          description: The factors the customer may present. `authenticator` is always offered; `passkey` joins it when the customer has a passkey at least 24 hours old. The type field stays `authenticator` so an older app that ignores this list keeps working.
+          items:
+            type: string
+            enum:
+              - authenticator
+              - passkey
+          example:
+            - authenticator
+            - passkey
+        passkey_confirm_from:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the customer's soonest passkey may confirm money movement, set only while they have passkeys but none is old enough. The app can say "Your passkey can confirm withdrawals from 14:20 tomorrow." Null when passkey is offered or the account has none.
+          example: '2026-12-04T14:20:00Z'
     AdditionalInfo:
       type: object
       required:
@@ -10180,6 +10220,22 @@ components:
       style: form
       explode: false
       example: platform_123456
+    PasskeyChallengeHeader:
+      in: header
+      name: X-Passkey-Challenge
+      required: false
+      description: The challenge id the passkey confirmation options returned. Send it, and X-Passkey-Assertion, in place of `code` on an operation whose quote offers the passkey method.
+      schema:
+        type: string
+        maxLength: 64
+    PasskeyAssertionHeader:
+      in: header
+      name: X-Passkey-Assertion
+      required: false
+      description: The authenticator's assertion for the confirmation, base64url of the WebAuthn JSON without padding. It is spent once, on the challenge and request it was started for.
+      schema:
+        type: string
+        maxLength: 16384
     PledgeIDParam:
       in: path
       name: id
