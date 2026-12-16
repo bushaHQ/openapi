@@ -2191,7 +2191,7 @@ paths:
         - Miscellaneous
       operationId: getVirtualBankAccount
       summary: Get virtual bank account
-      description: 'Get virtual bank accounts for a currency. Without X-BU-Version, or with 2025-06-01 or 2025-07-11, return the oldest available account as one object without preferred. X-BU-Version 2026-10-20 returns every available account as an array. Only the preferred account moves to the front; all other accounts stay newest first. Disabled accounts and banks that are not taking deposits are left out. bank_code names one configured bank: it is created when missing and returned first, or alone for the legacy shape.'
+      description: 'Get virtual bank accounts for a currency. The effective versions 2025-06-01 and 2025-07-11 return the oldest available account as one object without preferred. The effective version 2026-10-20 returns every available account as an array. Only the preferred account moves to the front; all other accounts stay newest first. Disabled accounts and banks that are not taking deposits are left out. bank_code names one configured bank: it is created when missing and returned first, or alone for the legacy shape. Without X-BU-Version, managed requests use the saved profile default; support-only mode keeps the 2025-07-11 fallback.'
       responses:
         '200':
           $ref: '#/components/responses/VirtualBankAccountResponse'
@@ -3316,6 +3316,26 @@ paths:
                   bank_code: '000004'
                   account_number: '0123456789'
                   account_name: John Doe
+              xof_bank:
+                summary: Recipient creation XOF bank, Benin or Senegal (2025-07-11)
+                value:
+                  currency: XOF
+                  country_code: BJ
+                  type: xof_bank
+                  bank_name: Ecobank Benin
+                  bank_code: ECOCBJBJ
+                  account_number: BJ0610100100012345678973
+                  account_name: Koffi Mensah
+              xaf_bank:
+                summary: Recipient creation XAF bank, Cameroon (2025-07-11)
+                value:
+                  currency: XAF
+                  country_code: CM
+                  type: xaf_bank
+                  bank_name: Afriland First Bank
+                  bank_code: CCEICMCX
+                  account_number: CM2110005000010123456789012
+                  account_name: Ngono Atangana
               usd_ach:
                 summary: Recipient creation USD - ACH (2025-07-11)
                 value:
@@ -3465,6 +3485,44 @@ paths:
                       object: recipients
                       owned_by_customer: true
                       type: ngn_bank
+                xof_bank:
+                  summary: Recipient response XOF bank (2025-07-11)
+                  value:
+                    status: success
+                    message: Recipient created successfully
+                    data:
+                      id: 64f0000000000000000000a1
+                      profile_id: 550e8400-e29b-41d4-a716-446655440002
+                      account_name: Koffi Mensah
+                      account_number: BJ0610100100012345678973
+                      active: true
+                      bank_code: ECOCBJBJ
+                      bank_name: Ecobank Benin
+                      category: bank
+                      country_code: BJ
+                      currency: XOF
+                      object: recipients
+                      owned_by_customer: true
+                      type: xof_bank
+                xaf_bank:
+                  summary: Recipient response XAF bank (2025-07-11)
+                  value:
+                    status: success
+                    message: Recipient created successfully
+                    data:
+                      id: 64f0000000000000000000a2
+                      profile_id: 550e8400-e29b-41d4-a716-446655440002
+                      account_name: Ngono Atangana
+                      account_number: CM2110005000010123456789012
+                      active: true
+                      bank_code: CCEICMCX
+                      bank_name: Afriland First Bank
+                      category: bank
+                      country_code: CM
+                      currency: XAF
+                      object: recipients
+                      owned_by_customer: true
+                      type: xaf_bank
                 usd_ach:
                   summary: Recipient response USD - ACH (2025-07-11)
                   value:
@@ -8659,12 +8717,14 @@ components:
           description: Country code for the recipient
         type:
           type: string
-          description: Type of recipient account
+          description: Type of recipient account. xof_bank is a bank account in Benin or Senegal (bank_code its BIC, account_number its 24-character RIB); xaf_bank one in Cameroon (bank_code its BIC, account_number its IBAN).
           enum:
             - ngn_bank
             - kes_bank
             - usd_bank
             - gbp_bank
+            - xof_bank
+            - xaf_bank
             - mpesa_mobile_money
             - mtn_mobile_money
             - crypto
@@ -8924,50 +8984,52 @@ components:
             one_time:
               type: boolean
               description: Whether the recipient is a one-time recipient. One-time recipients are stored but not returned in list or get responses.
+    RecipientCreate-2025-06-01:
+      type: object
+      deprecated: true
+      required:
+        - currency_id
+        - country_id
+        - type
+        - legal_entity_type
+        - fields
+      properties:
+        currency_id:
+          $ref: '#/components/schemas/Currency'
+        country_id:
+          $ref: '#/components/schemas/CountryID'
+        type:
+          type: string
+          description: Type of recipient account
+          example: ngn_bank_transfer
+        legal_entity_type:
+          type: string
+          description: Type of legal entity
+          enum:
+            - business
+            - personal
+          example: business
+        fields:
+          type: array
+          description: List of fields containing recipient details
+          items:
+            type: object
+            required:
+              - name
+              - value
+            properties:
+              name:
+                type: string
+                description: Field identifier
+                example: bank_name
+              value:
+                type: string
+                description: Field value
+                example: Access Bank Nigeria
     CreateRecipientRequest:
       oneOf:
         - $ref: '#/components/schemas/RecipientCreate-2025-07-11'
-        - type: object
-          deprecated: true
-          required:
-            - currency_id
-            - country_id
-            - type
-            - legal_entity_type
-            - fields
-          properties:
-            currency_id:
-              $ref: '#/components/schemas/Currency'
-            country_id:
-              $ref: '#/components/schemas/CountryID'
-            type:
-              type: string
-              description: Type of recipient account
-              example: ngn_bank_transfer
-            legal_entity_type:
-              type: string
-              description: Type of legal entity
-              enum:
-                - business
-                - personal
-              example: business
-            fields:
-              type: array
-              description: List of fields containing recipient details
-              items:
-                type: object
-                required:
-                  - name
-                  - value
-                properties:
-                  name:
-                    type: string
-                    description: Field identifier
-                    example: bank_name
-                  value:
-                    type: string
-                    description: Field value
-                    example: Access Bank Nigeria
+        - $ref: '#/components/schemas/RecipientCreate-2025-06-01'
     RecipientResponse:
       allOf:
         - $ref: '#/components/schemas/BaseSchema'
@@ -10190,7 +10252,7 @@ components:
       in: header
       name: X-BU-Version
       required: false
-      description: Absent, 2025-06-01 and 2025-07-11 return one object without preferred, keeping the oldest eligible account at the selected provider. 2026-10-20 returns an array with preferred on every item. Unknown versions return 400.
+      description: 2025-06-01 and 2025-07-11 return one object without preferred, keeping the oldest eligible account at the selected provider. 2026-10-20 returns an array with preferred on every item. When omitted, managed requests use the saved profile default; support-only mode keeps the 2025-07-11 fallback. This header overrides only the current request, not the saved default. Unknown versions return 400.
       schema:
         type: string
         example: '2026-10-20'
@@ -10259,11 +10321,11 @@ components:
       required: false
       schema:
         type: string
-        default: '2025-07-11'
         example: '2025-07-11'
         enum:
           - '2025-06-01'
           - '2025-07-11'
+          - '2026-10-20'
     PathParamUUID:
       in: path
       name: id
