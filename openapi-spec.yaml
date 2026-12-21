@@ -4421,6 +4421,34 @@ paths:
           $ref: '#/components/responses/TransferError4XX'
         5XX:
           $ref: '#/components/responses/TransferError5XX'
+  /v1/transfers/simulate-deposit:
+    post:
+      security:
+        - Auth:
+            - transfers:read
+            - api:read
+      x-rate-limit: 20
+      summary: Simulates a deposit
+      description: Simulates a deposit in non-production environments.
+      operationId: simulateDeposit
+      tags:
+        - Transfers
+      requestBody:
+        description: Details needed to simulate a deposit
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulateDepositRequest'
+      parameters:
+        - $ref: '#/components/parameters/ProfileHeader'
+      responses:
+        '200':
+          $ref: '#/components/responses/DepositResponse'
+        4XX:
+          $ref: '#/components/responses/DepositError4XX'
+        5XX:
+          $ref: '#/components/responses/TransferError5XX'
 components:
   securitySchemes:
     Auth:
@@ -10111,6 +10139,21 @@ components:
           format: date-time
           description: When the selfie stops counting; open it again for a fresh token before then.
           example: '2026-11-15T15:04:05Z'
+    SimulateDepositRequest:
+      type: object
+      required:
+        - transfer_id
+        - status
+      properties:
+        transfer_id:
+          $ref: '#/components/schemas/NanoID'
+        status:
+          type: string
+          enum:
+            - failed
+            - completed
+          example: completed
+          description: This is the status for simulated transaction.
   parameters:
     ProfileHeader:
       in: header
@@ -11137,3 +11180,26 @@ components:
                 properties:
                   data:
                     $ref: '#/components/schemas/TransferLiveness'
+    DepositResponse:
+      description: Deposit Response
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/BaseSchema'
+              - type: object
+    DepositError4XX:
+      description: Default
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              $ref: '#/components/examples/DefaultError'
+            unauthorized_error:
+              $ref: '#/components/examples/UnAuthorizedError'
+            request_validation_error:
+              $ref: '#/components/examples/RequestValidationError'
+            schema_validation_error:
+              $ref: '#/components/examples/SchemaValidationError'
