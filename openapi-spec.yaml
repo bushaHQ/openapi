@@ -1630,6 +1630,114 @@ paths:
           $ref: '#/components/responses/ExchangeError4XX'
         5XX:
           $ref: '#/components/responses/ExchangeError5XX'
+    patch:
+      tags:
+        - Exchange
+      security:
+        - Auth:
+            - exchange:trade
+            - api:write
+      summary: Update a resting limit order
+      description: |
+        Moves one resting limit order to another price or size. The book matches on both, so this cancels the order and places a new one as a single step. The reply is the NEW order, with its own `id` and its own place in the queue. Side, time in force, `post_only`, `stp_mode` and any expiry carry over.
+
+        Either both happen or neither does. If the new order is refused, the original stays on the book with its place in the queue. That includes a new order the book would close without a trade, such as a `post_only` price that would cross, which answers `resource_state_conflict`.
+
+        `quantity` is the size of the new order. What the original already filled stays filled and is not part of it. `filled_quantity` is what the caller last saw filled: if more has filled since, the update is refused with `resource_state_conflict` rather than trading more than the caller meant to. An order that has already closed is `order_not_cancellable`.
+
+        If placement is unavailable, this write returns `503 book_busy` by default.
+      operationId: updateExchangeOrder
+      x-error-contract:
+        resource_state_conflict: 409
+      parameters:
+        - $ref: '#/components/parameters/ProfileHeader'
+        - $ref: '#/components/parameters/OrderIDPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExchangeOrderRequest'
+            examples:
+              default:
+                summary: Move a bid to a new price
+                value:
+                  price: '1372.00'
+                  quantity: '5000.00'
+                  filled_quantity: '0.00'
+                  client_order_id: mm-usdtngn-bid-0092
+      responses:
+        '200':
+          description: |
+            An identical replay of a held `client_order_id`. Nothing changed; this is the new order as it stands now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeOrderResponse'
+              examples:
+                default:
+                  value:
+                    status: success
+                    message: Order updated
+                    data:
+                      id: exo_9Lp4xW7sQmTv
+                      client_order_id: mm-usdtngn-bid-0092
+                      market: USDT-NGN
+                      side: buy
+                      type: limit
+                      time_in_force: gtc
+                      post_only: true
+                      stp_mode: cancel_taker
+                      status: open
+                      price: '1372.00'
+                      quantity: '5000.00'
+                      quote_quantity: null
+                      filled_quantity: '0.00'
+                      filled_quote: '0.00'
+                      remaining_quantity: '5000.00'
+                      average_price: null
+                      maker_fee_rate: '0.0000'
+                      taker_fee_rate: '0.0010'
+                      created_at: '2026-09-06T12:03:00.115Z'
+                      updated_at: '2026-09-06T12:03:00.115Z'
+                      expires_at: null
+        '201':
+          description: Order updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeOrderResponse'
+              examples:
+                default:
+                  value:
+                    status: success
+                    message: Order updated
+                    data:
+                      id: exo_9Lp4xW7sQmTv
+                      client_order_id: mm-usdtngn-bid-0092
+                      market: USDT-NGN
+                      side: buy
+                      type: limit
+                      time_in_force: gtc
+                      post_only: true
+                      stp_mode: cancel_taker
+                      status: open
+                      price: '1372.00'
+                      quantity: '5000.00'
+                      quote_quantity: null
+                      filled_quantity: '0.00'
+                      filled_quote: '0.00'
+                      remaining_quantity: '5000.00'
+                      average_price: null
+                      maker_fee_rate: '0.0000'
+                      taker_fee_rate: '0.0010'
+                      created_at: '2026-09-06T12:03:00.115Z'
+                      updated_at: '2026-09-06T12:03:00.115Z'
+                      expires_at: null
+        4XX:
+          $ref: '#/components/responses/ExchangeError4XX'
+        5XX:
+          $ref: '#/components/responses/ExchangeError5XX'
   /v1/exchange/fills:
     get:
       tags:
@@ -6133,6 +6241,44 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/ExchangeCancelAllAfter'
+    UpdateExchangeOrderRequest:
+      type: object
+      additionalProperties: false
+      description: |
+        The new order's price and size. Everything else carries over from the order it replaces. A property this schema does not declare is refused with `unknown-property` rather than ignored.
+      required:
+        - price
+        - quantity
+        - filled_quantity
+        - client_order_id
+      properties:
+        price:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          pattern: ^-?[0-9]{1,30}(\.[0-9]{1,30})?$
+          maxLength: 62
+          description: The new order's limit price, in the quote asset.
+          example: '1372.00'
+        quantity:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          pattern: ^-?[0-9]{1,30}(\.[0-9]{1,30})?$
+          maxLength: 62
+          description: The new order's size, in the base asset. Not counting what the original already filled.
+          example: '5000.00'
+        filled_quantity:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          pattern: ^-?[0-9]{1,30}(\.[0-9]{1,30})?$
+          maxLength: 62
+          description: The original's `filled_quantity` as the caller last saw it.
+          example: '0.00'
+        client_order_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The caller's reference for the new order. Required, because it is what makes a retry safe.
+          example: mm-usdtngn-bid-0092
     ExchangeLiquidity:
       type: string
       description: |
