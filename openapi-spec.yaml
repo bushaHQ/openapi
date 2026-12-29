@@ -2285,6 +2285,7 @@ paths:
           description: The amount to calculate fees for
           schema:
             type: string
+            format: decimal
             example: '100'
         - name: bank_code
           in: query
