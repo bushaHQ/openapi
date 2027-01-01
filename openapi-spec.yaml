@@ -2300,7 +2300,7 @@ paths:
         - Miscellaneous
       operationId: getVirtualBankAccount
       summary: Get virtual bank account
-      description: 'Get virtual bank accounts for a currency. The effective versions 2025-06-01 and 2025-07-11 return the oldest available account as one object without preferred. The effective version 2026-10-20 returns every available account as an array. Only the preferred account moves to the front; all other accounts stay newest first. Disabled accounts and banks that are not taking deposits are left out. bank_code names one configured bank: it is created when missing and returned first, or alone for the legacy shape. Without X-BU-Version, managed requests use the saved profile default; support-only mode keeps the 2025-07-11 fallback.'
+      description: 'Get virtual bank accounts for a currency. The effective versions 2025-06-01 and 2025-07-11 return the oldest available account as one object without preferred. The effective version 2026-10-20 returns every available account as an array. Only the preferred account moves to the front; all other accounts stay newest first. Disabled accounts and banks that are not taking deposits are left out. bank_code names one configured bank: it is created when missing and returned first, or alone for the legacy shape. Every account carries delayed, true while its bank is slow. Without X-BU-Version, managed requests use the saved profile default; support-only mode keeps the 2025-07-11 fallback.'
       responses:
         '200':
           $ref: '#/components/responses/VirtualBankAccountResponse'
@@ -6917,6 +6917,7 @@ components:
         - bank_code
         - status
         - created_at
+        - delayed
       properties:
         id:
           $ref: '#/components/schemas/NanoID'
@@ -6946,6 +6947,10 @@ components:
           type: string
           format: date-time
           example: '2024-01-01T00:00:00.000Z'
+        delayed:
+          type: boolean
+          description: 'True when Busha has marked this bank as slow: transfers to it may take longer than usual to arrive. The account still works.'
+          example: false
         fee:
           $ref: '#/components/schemas/Decimal'
         meta:
